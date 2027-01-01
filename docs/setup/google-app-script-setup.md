@@ -62,12 +62,21 @@ GAS 側でこの値と照合し、一致しない場合はリクエストを拒�
 
 | 値 | 特徴 |
 |---|---|
-| `gemini-3.5-flash` | 最新世代。エージェント・コーディングタスク向けの最高知性モデル |
+| `gemini-4-carbon` | 複数の論点や前提を含む記事を整理したい場合 |
+| `gemini-4-argon` | 既存プロジェクトの互換用。下記の転送と料金に注意 |
+| `gemini-3.8-flash` | 長い記事の要点抽出や複数の節にまたがる要約 |
+| `gemini-3.6-flash` | 記事の要約とラベル付けをまとめて行う場合 |
+| `gemini-3.5-flash` | 技術記事やコードを含む記事の要約 |
+| `gemini-3.5-flash-lite` | 多数の記事から短い要約や項目を抽出する場合 |
 | `gemini-3.1-pro-preview` | 高度な知性・複雑な問題解決・強力なエージェント機能 |
 | `gemini-3.1-flash-lite`（デフォルト） | 大規模モデルに匹敵するフロンティア性能をより低コストで実現 |
 | `gemini-2.5-flash` | 価格性能比が高い。低遅延・高スループットで推論にも対応 |
 | `gemini-2.5-flash-lite` | 2.5 ファミリー最速・最安。シンプルなタスク向け |
 | `gemini-2.5-pro` | 最高精度。複雑なタスク・深い推論が必要な場合に使用 |
+
+> **Gemini 4 を使う場合**：新規プロジェクトでは `gemini-4-argon` は利用できません。既存プロジェクトでも 2026 年 12 月 15 日以降は Google 側で `gemini-4-carbon` に転送され、[Carbon の料金](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon) が適用されます。[公式のモデル一覧](https://ai.google.dev/gemini-api/docs/models) を確認し、Carbon を使う場合は `gemini-4-carbon` を直接指定してください。
+
+モデル名は設定した値のまま送信します。Gemini 3 系は `thinkingLevel` に `medium` を指定し、4 系はモデルの既定値を使います。3.5 以降には非推奨の `temperature` を送信しません。
 
 ---
 

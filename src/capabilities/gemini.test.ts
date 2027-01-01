@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { callGeminiAPI, type GeminiResponseSchema } from './gemini';
+import { getGeminiConfig, resetConfigCache } from '../lib/config';
+import { callGeminiAPI, type GeminiModel, type GeminiResponseSchema } from './gemini';
 
 const responseSchema: GeminiResponseSchema = {
   type: 'OBJECT',
@@ -138,6 +139,36 @@ describe('callGeminiAPI', () => {
     expect(() => callGeminiAPI(callParams)).toThrow('Gemini API error: HTTP 400');
     expect(UrlFetchApp.fetch).toHaveBeenCalledTimes(1);
     expect(Utilities.sleep).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'gemini-3.5-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-3.8-flash',
+    'gemini-4-argon',
+    'gemini-4-carbon',
+  ] satisfies GeminiModel[])('GEMINI_MODEL の %s をそのまま使い、世代別に設定する', (model) => {
+    resetConfigCache();
+    vi.mocked(PropertiesService.getScriptProperties().getProperties).mockReturnValueOnce({
+      GEMINI_API_KEY: callParams.geminiApiKey,
+      GEMINI_MODEL: model,
+    });
+    vi.mocked(UrlFetchApp.fetch).mockReturnValue(
+      mockResponse(200, geminiResponseText('要約')) as never
+    );
+
+    expect(callGeminiAPI({ ...callParams, ...getGeminiConfig() })).toBe('要約');
+    const [url, options] = vi.mocked(UrlFetchApp.fetch).mock.calls[0];
+    expect(url).toBe(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${callParams.geminiApiKey}`
+    );
+    const { generationConfig } = JSON.parse((options as { payload: string }).payload);
+    expect(generationConfig).toEqual({
+      responseMimeType: 'application/json',
+      responseSchema,
+      ...(model.startsWith('gemini-3.') ? { thinkingConfig: { thinkingLevel: 'medium' } } : {}),
+    });
+    resetConfigCache();
   });
 
   it('Gemini 3系モデルではthinkingLevelをmediumに指定する', () => {

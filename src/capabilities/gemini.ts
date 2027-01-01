@@ -2,11 +2,16 @@ const MAX_RETRIES = 3;
 const INITIAL_BACKOFF_MS = 1000;
 const RETRYABLE_STATUSES = [503];
 
-// Gemini 3 系の thinking レベル。要約精度を優先し medium を指定する（コストはリクエスト数依存のため影響しない）。
+// Gemini 3 系の thinking レベル。要約精度を優先し medium を指定する。
 const THINKING_LEVEL = 'medium';
 
 export type GeminiModel =
+  | 'gemini-4-carbon'
+  | 'gemini-4-argon'
+  | 'gemini-3.8-flash'
+  | 'gemini-3.6-flash'
   | 'gemini-3.5-flash'
+  | 'gemini-3.5-flash-lite'
   | 'gemini-3.1-pro-preview'
   | 'gemini-3.1-flash-lite'
   | 'gemini-2.5-flash'
@@ -36,14 +41,15 @@ export function callGeminiAPI(params: CallGeminiAPIParams): string {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`;
 
   const generationConfig: Record<string, unknown> = {
-    // Gemini 3 系は temperature 1.0（デフォルト）が推奨。下げるとループや性能劣化を招きうる。
-    // 忠実性・憶測抑制は temperature ではなく systemInstruction・responseSchema・thinkingLevel で担保する。
-    temperature: 1.0,
     responseMimeType: 'application/json',
   };
+  // 3.5 以降では temperature が非推奨。従来のモデルのみ既存値を保持する。
+  if (geminiModel.startsWith('gemini-2.') || geminiModel.startsWith('gemini-3.1-')) {
+    generationConfig.temperature = 1.0;
+  }
   if (responseSchema) generationConfig.responseSchema = responseSchema;
-  // thinkingLevel は Gemini 3 系専用。2.5 系は thinkingBudget 方式で非対応のため設定しない。
-  if (geminiModel.startsWith('gemini-3')) {
+  // 2.5 系は thinkingBudget 方式。4 系はモデルの既定値を使用する。
+  if (geminiModel.startsWith('gemini-3.')) {
     generationConfig.thinkingConfig = { thinkingLevel: THINKING_LEVEL };
   }
 
